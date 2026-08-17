@@ -9,7 +9,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/auth")
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = "*")
 public class AuthController {
     @Autowired
     private AuthService authService;
@@ -40,5 +40,13 @@ public class AuthController {
     @GetMapping("/enterprises")
     public ResponseEntity<List<User>> getAllEnterprises() {
         return ResponseEntity.ok(userRepository.findByRole("ROLE_ENTERPRISE"));
+    }
+
+    @GetMapping("/enterprises/category/{category}")
+    public ResponseEntity<List<User>> getEnterprisesByCategory(@PathVariable String category) {
+        List<User> enterprises = userRepository.findByRole("ROLE_ENTERPRISE");
+        return ResponseEntity.ok(enterprises.stream()
+                .filter(u -> category.equalsIgnoreCase(u.getCategory()))
+                .toList());
     }
 }

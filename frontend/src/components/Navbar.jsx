@@ -1,25 +1,56 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 export default function Navbar({ user, onLogout }) {
   const displayName = user.role === 'ROLE_ENTERPRISE' ? user.enterpriseName : user.fullName;
+  const location = useLocation();
+
+  const getLinkClass = (path) => {
+    const isActive = location.pathname === path;
+    return `nav-link px-3 py-2 rounded-2 ${isActive ? 'text-cyan glow-cyan fw-bold' : 'text-muted fw-bold'}`;
+  };
 
   return (
-    <nav className="navbar navbar-expand-lg navbar-dark bg-dark px-4 shadow-sm py-3">
-      <div className="container-fluid">
-        <span className="navbar-brand fw-bold fs-4">🏢 SmartPark Enterprise OS</span>
-        <div className="navbar-nav ms-auto flex-row gap-3 align-items-center">
-          <Link className="nav-link text-light fw-semibold px-3 py-2 rounded-2 bg-secondary bg-opacity-10" to="/">📊 {user.role === 'ROLE_ENTERPRISE' ? 'Dashboard' : 'Marketplace'}</Link>
+    <nav className="glass-nav px-4 py-3 sticky-top">
+      <div className="container-fluid d-flex align-items-center justify-content-between">
+        <span className="brand-text fs-4" style={{ letterSpacing: '-0.5px' }}>
+          SmartPark OS <span className="fs-6 text-muted ms-2 fw-normal">v2.0</span>
+        </span>
+        
+        <div className="d-flex align-items-center gap-3">
+          <Link className={getLinkClass('/')} style={{ transition: 'all 0.3s' }} to="/">
+            {user.role === 'ROLE_ENTERPRISE' ? 'DASHBOARD' : 'MARKETPLACE'}
+          </Link>
 
           {user.role === 'ROLE_ENTERPRISE' && (
-            <Link className="nav-link text-light fw-semibold px-3 py-2 rounded-2 bg-secondary bg-opacity-10" to="/infrastructure">⚙️ Slot Management</Link>
+            <Link className={getLinkClass('/infrastructure')} style={{ transition: 'all 0.3s' }} to="/infrastructure">
+              INFRASTRUCTURE
+            </Link>
           )}
 
-          <Link className="nav-link text-light fw-semibold px-3 py-2 rounded-2 bg-secondary bg-opacity-10" to="/operations">🚗 Live Operations</Link>
+          {user.role === 'ROLE_USER' && (
+            <Link className={getLinkClass('/bookings')} style={{ transition: 'all 0.3s' }} to="/bookings">
+              MY BOOKINGS
+            </Link>
+          )}
 
-          <div className="border-start border-secondary mx-3" style={{ height: '25px' }}></div>
+          <Link className={getLinkClass('/operations')} style={{ transition: 'all 0.3s' }} to="/operations">
+            GATE OPERATIONS
+          </Link>
 
-          <span className="text-light fw-bold me-3">👤 {displayName} ({user.role === 'ROLE_ENTERPRISE' ? 'Enterprise' : 'User'})</span>
-          <button className="btn btn-outline-danger btn-sm fw-bold px-4" onClick={onLogout}>Logout</button>
+          <div className="mx-2" style={{ width: '1px', height: '24px', background: 'var(--border-glass)' }}></div>
+
+          <div className="d-flex align-items-center gap-3">
+            <span className="text-light small fw-bold d-flex align-items-center">
+              <span className="text-emerald me-2 animate-pulse-glow" style={{ fontSize: '10px' }}>●</span>
+              {displayName} 
+              <span className="badge ms-2 text-uppercase" style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid var(--border-glass)' }}>
+                {user.role === 'ROLE_ENTERPRISE' ? 'SYS-ADMIN' : 'CITIZEN'}
+              </span>
+            </span>
+            <button className="btn-neon btn-coral px-3 py-1 text-uppercase" style={{ fontSize: '12px' }} onClick={onLogout}>
+              DISCONNECT
+            </button>
+          </div>
         </div>
       </div>
     </nav>

@@ -7,11 +7,27 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/parking")
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = "*")
 public class ParkingSlotController {
 
     @Autowired
     private ParkingSlotService service;
+
+    @PostMapping("/floors/{enterpriseId}")
+    public ResponseEntity<ParkingFloor> addFloor(@PathVariable Long enterpriseId, @RequestBody ParkingFloor floor) {
+        return ResponseEntity.ok(service.addFloor(enterpriseId, floor));
+    }
+
+    @GetMapping("/floors/{enterpriseId}")
+    public ResponseEntity<List<ParkingFloor>> getFloorsByEnterprise(@PathVariable Long enterpriseId) {
+        return ResponseEntity.ok(service.getFloorsByEnterprise(enterpriseId));
+    }
+
+    @DeleteMapping("/floors/{floorId}")
+    public ResponseEntity<Void> deleteFloor(@PathVariable Long floorId) {
+        service.deleteFloor(floorId);
+        return ResponseEntity.ok().build();
+    }
 
     @PostMapping("/slots/{enterpriseId}")
     public ResponseEntity<ParkingSlot> addSlot(@PathVariable Long enterpriseId, @RequestBody ParkingSlot slot) {
@@ -23,7 +39,11 @@ public class ParkingSlotController {
         return ResponseEntity.ok(service.getAllSlots());
     }
 
-    // --- NEW ENDPOINT TO FETCH A SINGLE SLOT BY ID ---
+    @GetMapping("/slots/with-enterprise")
+    public ResponseEntity<List<ParkingSlot>> getAllSlotsWithEnterprise() {
+        return ResponseEntity.ok(service.getAllSlotsWithEnterprise());
+    }
+
     @GetMapping("/slot/{id}")
     public ResponseEntity<ParkingSlot> getSlotById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getSlotById(id));
@@ -49,12 +69,18 @@ public class ParkingSlotController {
     public ResponseEntity<ParkingTicket> checkIn(
             @PathVariable Long slotId,
             @RequestParam String vehicleNumber,
-            @RequestParam String ownerName) {
-        return ResponseEntity.ok(service.checkIn(slotId, vehicleNumber, ownerName));
+            @RequestParam String ownerName,
+            @RequestParam(required = false) Long userId) {
+        return ResponseEntity.ok(service.checkIn(slotId, vehicleNumber, ownerName, userId));
     }
 
     @PostMapping("/checkout/{ticketId}")
     public ResponseEntity<ParkingTicket> checkOut(@PathVariable Long ticketId) {
         return ResponseEntity.ok(service.checkOut(ticketId));
+    }
+
+    @GetMapping("/tickets/user/{userId}")
+    public ResponseEntity<List<ParkingTicket>> getUserTickets(@PathVariable Long userId) {
+        return ResponseEntity.ok(service.getTicketsByUserId(userId));
     }
 }

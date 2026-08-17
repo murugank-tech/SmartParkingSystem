@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { checkInVehicle, checkOutTicket } from '../services/api';
 
-export default function Operations({ slots, refreshSlots }) {
+export default function Operations({ slots, refreshSlots, user }) {
   const navigate = useNavigate();
   const [vehicleNo, setVehicleNo] = useState('');
   const [ownerName, setOwnerName] = useState('');
@@ -14,7 +14,7 @@ export default function Operations({ slots, refreshSlots }) {
       alert("⚠️ Please enter both Driver Name and Vehicle Number.");
       return;
     }
-    checkInVehicle(slotId, vehicleNo.trim(), ownerName.trim())
+    checkInVehicle(slotId, vehicleNo.trim(), ownerName.trim(), user?.id)
       .then(() => {
         setVehicleNo('');
         setOwnerName('');
@@ -25,12 +25,13 @@ export default function Operations({ slots, refreshSlots }) {
 
   const handleCheckOut = (slot) => {
     if (!slot.tickets || slot.tickets.length === 0) return;
-    const activeTicket = slot.tickets[slot.tickets.length - 1];
+    const activeTicket = slot.tickets.find(t => t.status === 'ACTIVE') || slot.tickets[slot.tickets.length - 1];
     checkOutTicket(activeTicket.id)
       .then(res => {
         navigate('/invoice', { state: { ticket: res.data } });
         refreshSlots();
-      });
+      })
+      .catch(() => alert("Checkout failed. Please verify the backend is running."));
   };
 
   const filteredSlots = slots.filter(slot => {
@@ -43,80 +44,85 @@ export default function Operations({ slots, refreshSlots }) {
     <div className="w-100">
       <div className="d-flex justify-content-between align-items-center mb-4">
         <div>
-          <h2 className="fw-bold text-dark m-0">Live Check-In & Automated Billing</h2>
-          <p className="text-muted m-0 small">Real-time gate management console</p>
+          <h2 className="brand-text m-0">LIVE GATE TERMINAL</h2>
+          <p className="text-muted m-0 small fw-bold" style={{ letterSpacing: '1px' }}>REAL-TIME ACCESS CONTROL</p>
         </div>
         <div className="w-25">
           <input
             type="text"
-            className="form-control"
-            placeholder="🔍 Search Bay Number..."
+            className="glass-input"
+            placeholder="Search Bay Number..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
       </div>
 
-      <div className="card border-0 shadow-sm p-4 bg-white rounded-4 mb-4">
-        <h5 className="fw-bold mb-3 text-secondary">Gate Entry Credentials</h5>
+      <div className="glass-card p-4 mb-4">
+        <h5 className="fw-bold mb-3 text-cyan" style={{ letterSpacing: '1px' }}>INITIATE ENTRY SEQUENCE</h5>
         <div className="row g-3">
           <div className="col-md-6">
-            <label className="form-label small text-muted fw-bold">DRIVER FULL NAME</label>
-            <input type="text" className="form-control form-control-lg" placeholder="e.g. Anand Kumar" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} />
+            <label className="text-muted small fw-bold mb-1" style={{ letterSpacing: '1px' }}>DRIVER IDENTIFIER</label>
+            <input type="text" className="glass-input" placeholder="e.g. Anand Kumar" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} />
           </div>
           <div className="col-md-6">
-            <label className="form-label small text-muted fw-bold">VEHICLE REGISTRATION</label>
-            <input type="text" className="form-control form-control-lg" placeholder="e.g. TN-72-AB-1234" value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value)} />
+            <label className="text-muted small fw-bold mb-1" style={{ letterSpacing: '1px' }}>VEHICLE REGISTRATION</label>
+            <input type="text" className="glass-input" placeholder="e.g. TN-72-AB-1234" value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value)} />
           </div>
         </div>
       </div>
 
       <div className="d-flex justify-content-between align-items-center mb-4">
-        <h5 className="fw-bold text-secondary m-0">Operational Bays Matrix</h5>
-        <div className="btn-group shadow-sm">
-          <button className={`btn px-4 ${filterType === 'ALL' ? 'btn-dark' : 'btn-outline-dark'}`} onClick={() => setFilterType('ALL')}>All Bays</button>
-          <button className={`btn px-4 ${filterType === 'Car' ? 'btn-dark' : 'btn-outline-dark'}`} onClick={() => setFilterType('Car')}>Cars Only</button>
-          <button className={`btn px-4 ${filterType === 'Bike' ? 'btn-dark' : 'btn-outline-dark'}`} onClick={() => setFilterType('Bike')}>Bikes Only</button>
+        <h5 className="fw-bold text-muted m-0" style={{ letterSpacing: '1px' }}>OPERATIONAL BAYS MATRIX</h5>
+        <div className="d-flex gap-2">
+          <button className={`btn-neon ${filterType === 'ALL' ? 'glow-cyan text-cyan' : ''}`} onClick={() => setFilterType('ALL')}>ALL BAYS</button>
+          <button className={`btn-neon ${filterType === 'Car' ? 'glow-cyan text-cyan' : ''}`} onClick={() => setFilterType('Car')}>CARS ONLY</button>
+          <button className={`btn-neon ${filterType === 'Bike' ? 'glow-cyan text-cyan' : ''}`} onClick={() => setFilterType('Bike')}>BIKES ONLY</button>
         </div>
       </div>
 
       <div className="row g-4">
         {filteredSlots.map(slot => {
           const isFree = slot.status === 'FREE';
-          const activeTicket = !isFree && slot.tickets && slot.tickets.length > 0 ? slot.tickets[slot.tickets.length - 1] : null;
+          const activeTicket = !isFree && slot.tickets && slot.tickets.length > 0 ? (slot.tickets.find(t => t.status === 'ACTIVE') || slot.tickets[slot.tickets.length - 1]) : null;
 
           return (
             <div key={slot.id} className="col-xl-3 col-lg-4 col-md-6">
-              <div className={`card shadow border-0 rounded-4 text-white ${isFree ? 'bg-success' : 'bg-danger'}`}>
-                <div className="card-body p-4 d-flex flex-column justify-content-between">
-                  <div>
-                    <div className="d-flex justify-content-between align-items-center mb-2">
-                      <h3 className="fw-bold m-0">{slot.slotNumber}</h3>
-                      <span className="badge bg-white text-dark px-3 py-2 fw-bold shadow-sm">
-                        {slot.vehicleType === 'Car' ? '🚘 Car' : '🏍️ Bike'}
-                      </span>
+              <div className={`glass-card p-4 d-flex flex-column justify-content-between h-100 ${isFree ? 'glow-emerald' : 'glow-coral'}`}
+                   style={{ border: `1px solid ${isFree ? 'var(--neon-emerald)' : 'var(--neon-coral)'}` }}>
+                <div>
+                  <div className="d-flex justify-content-between align-items-center mb-3">
+                    <h3 className="fw-bold m-0 text-light">{slot.slotNumber}</h3>
+                    <span className="badge bg-dark border border-secondary text-uppercase px-2 py-1">
+                      {slot.vehicleType}
+                    </span>
+                  </div>
+                  
+                  <div className="mb-3">
+                    <span className={`small fw-bold px-2 py-1 rounded ${isFree ? 'bg-success bg-opacity-25 text-emerald' : 'bg-danger bg-opacity-25 text-coral'}`}
+                          style={{ letterSpacing: '1px' }}>
+                      {slot.status}
+                    </span>
+                  </div>
+
+                  {!isFree && activeTicket && (
+                    <div className="bg-dark p-2 rounded small mb-3 border border-secondary text-muted">
+                      <div><span className="text-light fw-bold">ID:</span> {activeTicket.ownerName}</div>
+                      <div><span className="text-light fw-bold">REG:</span> {activeTicket.vehicleNumber}</div>
                     </div>
-                    <p className="card-text mb-2 opacity-75 small">
-                      Status: <strong className="text-uppercase">{slot.status}</strong>
-                    </p>
-                    {!isFree && activeTicket && (
-                      <div className="bg-black bg-opacity-25 p-2 rounded-3 small mb-3">
-                        <div><strong>Driver:</strong> {activeTicket.ownerName}</div>
-                        <div><strong>Vehicle:</strong> {activeTicket.vehicleNumber}</div>
-                      </div>
-                    )}
-                  </div>
-                  <div className="mt-3">
-                    {isFree ? (
-                      <button className="btn btn-light text-success fw-bold w-100 py-2 shadow-sm" onClick={() => handleCheckIn(slot.id)}>
-                        Check In Vehicle
-                      </button>
-                    ) : (
-                      <button className="btn btn-dark fw-bold w-100 py-2 shadow-sm" onClick={() => handleCheckOut(slot)}>
-                        Checkout & Generate Bill
-                      </button>
-                    )}
-                  </div>
+                  )}
+                </div>
+                
+                <div className="mt-auto pt-3">
+                  {isFree ? (
+                    <button className="btn-neon btn-emerald w-100" onClick={() => handleCheckIn(slot.id)}>
+                      GRANT ACCESS
+                    </button>
+                  ) : (
+                    <button className="btn-neon btn-coral w-100" onClick={() => handleCheckOut(slot)}>
+                      TERMINATE & BILL
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

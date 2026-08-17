@@ -5,9 +5,10 @@ import Dashboard from './pages/Dashboard';
 import Infrastructure from './pages/Infrastructure';
 import Operations from './pages/Operations';
 import UserMarketplace from './pages/UserMarketplace';
+import UserBookings from './pages/UserBookings';
 import Invoice from './pages/Invoice';
 import Auth from './pages/Auth';
-import { getSlots } from './services/api';
+import { getSlotsByEnterprise } from './services/api';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -15,9 +16,13 @@ export default function App() {
 
   const refreshSlots = () => {
     if (currentUser) {
-      getSlots()
-        .then(res => setSlots(res.data))
-        .catch(err => console.error("Sync error:", err));
+      if (currentUser.role === 'ROLE_ENTERPRISE') {
+        getSlotsByEnterprise(currentUser.id)
+          .then(res => setSlots(res.data))
+          .catch(err => console.error("Sync error:", err));
+      } else {
+        setSlots([]); // Marketplace handles its own fetching
+      }
     }
   };
 
@@ -38,9 +43,14 @@ export default function App() {
             <Route path="/" element={
               currentUser.role === 'ROLE_ENTERPRISE'
                 ? <Dashboard slots={slots} />
-                : <UserMarketplace />
+                : <UserMarketplace user={currentUser} />
             } />
-            <Route path="/operations" element={<Operations slots={slots} refreshSlots={refreshSlots} />} />
+            <Route path="/bookings" element={
+              currentUser.role === 'ROLE_USER'
+                ? <UserBookings user={currentUser} />
+                : <Navigate to="/" />
+            } />
+            <Route path="/operations" element={<Operations slots={slots} refreshSlots={refreshSlots} user={currentUser} />} />
             <Route path="/invoice" element={<Invoice />} />
             <Route path="/infrastructure" element={
               currentUser.role === 'ROLE_ENTERPRISE'

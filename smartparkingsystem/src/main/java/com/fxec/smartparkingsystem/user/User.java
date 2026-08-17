@@ -23,6 +23,13 @@ public class User {
     private String enterpriseName;
     private String taxId;
 
+    // Enterprise Specific Fields
+    private String category;
+    private String address;
+    private Double latitude = 13.0827;
+    private Double longitude = 80.2707;
+    private Double baseHourlyRate = 30.0;
+
     private LocalDateTime createdAt = LocalDateTime.now();
 
     public Long getId() { return id; }
@@ -39,4 +46,15 @@ public class User {
     public void setEnterpriseName(String enterpriseName) { this.enterpriseName = enterpriseName; }
     public String getTaxId() { return taxId; }
     public void setTaxId(String taxId) { this.taxId = taxId; }
+
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
+    public String getAddress() { return address; }
+    public void setAddress(String address) { this.address = address; }
+    public Double getLatitude() { return latitude; }
+    public void setLatitude(Double latitude) { this.latitude = latitude; }
+    public Double getLongitude() { return longitude; }
+    public void setLongitude(Double longitude) { this.longitude = longitude; }
+    public Double getBaseHourlyRate() { return baseHourlyRate; }
+    public void setBaseHourlyRate(Double baseHourlyRate) { this.baseHourlyRate = baseHourlyRate; }
 }
